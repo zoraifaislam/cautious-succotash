@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101827">
-<meta name="description" content="A mobile-friendly HTML, CSS and JavaScript preview studio with WebM recording.">
+<meta name="description" content="Zobear Code Studio: mobile code editor, terminal, preview and file tools.">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Zobear Code Studio</title>
 <style>
@@ -12,42 +12,49 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
 header{position:sticky;top:0;z-index:5;background:#101827ed;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 h1{font-size:17px;margin:0}.sub{font-size:11px;color:var(--muted)}
-main{padding:12px;max-width:1100px;margin:auto}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-button,.filelabel{border:1px solid var(--line);background:#1a2a40;color:var(--ink);padding:10px 13px;border-radius:10px;font-weight:650;font-size:13px}
+main{padding:12px;max-width:1100px;margin:auto}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button,.filelabel,select{border:1px solid var(--line);background:#1a2a40;color:var(--ink);padding:10px 13px;border-radius:10px;font-weight:650;font-size:13px}
 button.primary{background:#075985;border-color:#0284c7}button.record{background:#7f1d1d;border-color:#b91c1c}button:disabled{opacity:.45}
-.tabs{display:flex;gap:6px;margin:10px 0}.tab{flex:1}.tab.active{border-color:var(--accent);background:#12314a}
+.tabs{display:flex;gap:6px;margin:10px 0;overflow-x:auto}.tab{flex:1;min-width:95px}.tab.active{border-color:var(--accent);background:#12314a}
 textarea{width:100%;min-height:230px;resize:vertical;background:#080e18;color:#d9e8ff;border:1px solid var(--line);border-radius:12px;padding:13px;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;outline:none}
 textarea:focus{border-color:var(--accent)}.section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
 .section h2{font-size:14px;margin:0 0 9px}.hint{font-size:12px;color:var(--muted);line-height:1.5}
 .preview-wrap{height:55vh;min-height:280px;background:white;border-radius:12px;overflow:hidden}
 iframe{width:100%;height:100%;border:0;background:white}
+.preview-wrap:fullscreen{height:100vh;width:100vw;border-radius:0}
+.preview-wrap.preview-fullscreen{position:fixed;inset:0;z-index:1000;height:100dvh;width:100vw;border-radius:0}
+.preview-wrap.preview-fullscreen iframe{height:100%}
 .status{font-size:12px;color:var(--muted);padding:8px 2px;min-height:28px}
 input[type=file]{display:none}.footer{color:var(--muted);font-size:11px;text-align:center;padding:12px}
+.langbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 @media(min-width:760px){.editors{display:grid;grid-template-columns:1fr 1fr;gap:12px}.editor{min-width:0}textarea{min-height:310px}.preview-wrap{height:65vh}}
 </style>
 </head>
 <body>
-<header><div><h1>✦ Zobear Code Studio</h1><div class="sub">HTML · CSS · JavaScript · Preview · WebM</div></div><button id="installBtn" hidden>Install app</button></header>
+<header><div><h1>✦ Zobear Code Studio</h1><div class="sub">Editor · Terminal · Multi-language · Preview</div></div><button id="installBtn" hidden>Install app</button></header>
 <main>
 <div class="toolbar">
 <button class="primary" id="runBtn">▶ Run preview</button>
 <button id="downloadBtn">↓ Export HTML</button>
 <button id="saveBtn">Save project</button>
-<label class="filelabel" for="openFile">Open project</label><input id="openFile" type="file" accept=".html,.htm,.json,text/html,application/json">
+<label class="filelabel" for="openFile">Import file</label>
+<input id="openFile" type="file" accept=".html,.htm,.json,.js,.mjs,.ts,.py,.txt,.md,.xml,.svg,.sql,.java,.cpp,.cs,.php,.rb,.go,.rs,.sh,.yaml,.yml,.toml,.csv,text/*,application/json">
 <button class="record" id="recordBtn">● Record screen</button>
 <button id="stopBtn" disabled>■ Stop</button>
 </div>
+
 <div class="section">
-<h2>Code editors</h2>
+<h2>Code editor</h2>
 <div class="tabs">
 <button class="tab active" data-tab="html">HTML</button>
 <button class="tab" data-tab="css">CSS</button>
 <button class="tab" data-tab="js">JavaScript</button>
+<button class="tab" data-tab="other">Other languages</button>
 </div>
 <div class="editor" id="htmlEditor"><textarea id="htmlCode" spellcheck="false" autocapitalize="off" autocomplete="off"><main class="scene">
   <div class="planet"></div>
   <h1>Hello, universe!</h1>
-  <p>Edit the HTML, CSS and JavaScript, then tap Run.</p>
+  <p>Edit the code, then tap Run preview.</p>
 </main></textarea></div>
 <div class="editor" id="cssEditor" hidden><textarea id="cssCode" spellcheck="false" autocapitalize="off" autocomplete="off">* { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; display: grid; place-items: center;
@@ -64,30 +71,69 @@ p { color: #b8c9e8; }
 title.addEventListener("click", () => {
   title.textContent = "Keep creating!";
 });</textarea></div>
+<div class="editor" id="otherEditor" hidden>
+  <div class="langbar">
+    <label class="hint" for="languageSelect">Language</label>
+    <select id="languageSelect">
+      <option value="python">Python</option><option value="typescript">TypeScript</option>
+      <option value="json">JSON</option><option value="markdown">Markdown</option>
+      <option value="xml">XML</option><option value="sql">SQL</option>
+      <option value="java">Java</option><option value="cpp">C++</option>
+      <option value="csharp">C#</option><option value="php">PHP</option>
+      <option value="ruby">Ruby</option><option value="go">Go</option>
+      <option value="rust">Rust</option><option value="shell">Shell</option>
+      <option value="text">Plain text</option>
+    </select>
+    <button id="exportFileBtn" type="button">Export this file</button>
+  </div>
+  <textarea id="otherCode" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Write code in the selected language..."></textarea>
+  <div class="hint">These languages can be edited, imported and exported. Running them requires a suitable runtime/compiler. Browser preview runs HTML, CSS and JavaScript.</div>
+</div>
 <div class="hint">Tip: You can paste a complete HTML document into the HTML editor. If it already contains CSS or JavaScript, leave the other editors empty.</div>
 </div>
+
+<div class="section">
+<h2>Command terminal</h2>
+<div class="hint">Type a JavaScript function or snippet, then add it to the JavaScript editor. Example: function createhome() { consolelog("home created"); }</div>
+<textarea id="terminalCode" style="min-height:130px" spellcheck="false" autocapitalize="off" placeholder='function createhome() {
+  consolelog("home created");
+}'></textarea>
+<div class="toolbar">
+<button class="primary" id="addTerminalBtn" type="button">Add to JavaScript</button>
+<button id="clearTerminalBtn" type="button">Clear terminal</button>
+</div>
+<div class="hint">The helper name <code>consolelog()</code> will work as an alias for <code>console.log()</code> in your preview.</div>
+</div>
+
 <div class="section">
 <h2>Live preview</h2>
-<div class="preview-wrap"><iframe id="preview" title="Code preview" sandbox="allow-scripts allow-forms allow-modals"></iframe></div>
+<div class="toolbar"><button id="fullscreenBtn" type="button">⛶ Full-screen preview</button></div>
+<div class="preview-wrap" id="previewWrap"><iframe id="preview" title="Code preview" sandbox="allow-scripts allow-forms allow-modals allow-pointer-lock"></iframe></div>
 <div class="status" id="status">Ready. Tap Run preview to display your project.</div>
+<div class="hint">Tip: Tap inside the preview to request full screen. Use the full-screen button if your browser blocks that gesture.</div>
 </div>
+
 <div class="section">
 <h2>Make a video</h2>
-<div class="hint">Record screen asks your browser for permission to capture the visible preview. Choose this tab or screen if offered, then tap Stop to save a WebM recording. Screen recording support depends on your browser and Android version.</div>
+<div class="hint">Screen recording asks your browser for permission to capture the visible screen. Recording support depends on your browser and Android version.</div>
 </div>
 <div class="footer">Your code stays on this device unless you choose to export or share it.</div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 let deferredInstall = null, recorder = null, chunks = [], captureStream = null;
+let activeImportedName = "untitled.py";
 const status = msg => $('status').textContent = msg;
+
 document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === btn));
-  ['html','css','js'].forEach(k => $(k+'Editor').hidden = k !== btn.dataset.tab);
+  ['html','css','js','other'].forEach(k => $(k+'Editor').hidden = k !== btn.dataset.tab);
 }));
+
 function buildDocument(){
   const raw = $('htmlCode').value;
   const css = $('cssCode').value, js = $('jsCode').value;
+  const helper = 'const consolelog=(...args)=>console.log(...args);\n';
   if (/<html[\s>]/i.test(raw)) {
     let doc = raw;
     if (css.trim()) {
@@ -95,35 +141,91 @@ function buildDocument(){
       else doc = `<style>${css}</style>` + doc;
     }
     if (js.trim()) {
-      if (/<\/body>/i.test(doc)) doc = doc.replace(/<\/body>/i, `<script>${js}<\/script></body>`);
-      else doc += `<script>${js}<\/script>`;
+      const script = `<script>${helper}${js}<\\/script>`;
+      if (/<\/body>/i.test(doc)) doc = doc.replace(/<\/body>/i, `${script}</body>`);
+      else doc += script;
     }
     return doc;
   }
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body>${raw}<script>${js}<\/script></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body>${raw}<script>${helper}${js}<\\/script></body></html>`;
 }
 function run(){ $('preview').srcdoc = buildDocument(); status('Preview updated.'); }
 $('runBtn').addEventListener('click', run);
+
 function download(name, data, type){
   const blob = new Blob([data], {type}), url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href=url; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+  a.href=url; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 $('downloadBtn').addEventListener('click', ()=>download('zobear-project.html',buildDocument(),'text/html'));
 $('saveBtn').addEventListener('click', ()=>{
-  const data = {html:$('htmlCode').value,css:$('cssCode').value,js:$('jsCode').value};
+  const data = {html:$('htmlCode').value,css:$('cssCode').value,js:$('jsCode').value,other:$('otherCode').value,language:$('languageSelect').value,filename:activeImportedName};
   download('zobear-project.json',JSON.stringify(data,null,2),'application/json');
 });
+
+const languageByExtension = {
+  py:'python',ts:'typescript',md:'markdown',xml:'xml',svg:'xml',sql:'sql',
+  java:'java',cpp:'cpp',cc:'cpp',c:'cpp',cs:'csharp',php:'php',rb:'ruby',
+  go:'go',rs:'rust',sh:'shell',txt:'text',yaml:'text',yml:'text',toml:'text',csv:'text'
+};
 $('openFile').addEventListener('change', async e=>{
   const f=e.target.files[0]; if(!f)return;
   const t=await f.text();
   try {
-    if(f.name.toLowerCase().endsWith('.json')){
-      const d=JSON.parse(t); $('htmlCode').value=d.html||''; $('cssCode').value=d.css||''; $('jsCode').value=d.js||'';
-    } else { $('htmlCode').value=t; $('cssCode').value=''; $('jsCode').value=''; }
-    run(); status('Project opened.');
+    const ext=(f.name.split('.').pop()||'').toLowerCase();
+    if(ext==='json'){
+      const d=JSON.parse(t);
+      if(d.html!==undefined || d.js!==undefined || d.css!==undefined){
+        $('htmlCode').value=d.html||'';$('cssCode').value=d.css||'';$('jsCode').value=d.js||'';
+        $('otherCode').value=d.other||'';if(d.language)$('languageSelect').value=d.language;
+        activeImportedName=d.filename||'untitled.py';
+      } else {
+        $('otherCode').value=t;$('languageSelect').value='json';
+        document.querySelector('[data-tab="other"]').click();
+      }
+    } else if(['html','htm'].includes(ext)){
+      $('htmlCode').value=t;$('cssCode').value='';$('jsCode').value='';
+      document.querySelector('[data-tab="html"]').click();
+    } else if(ext==='css'){
+      $('cssCode').value=t;document.querySelector('[data-tab="css"]').click();
+    } else if(['js','mjs','cjs'].includes(ext)){
+      $('jsCode').value=t;document.querySelector('[data-tab="js"]').click();
+    } else {
+      $('otherCode').value=t;$('languageSelect').value=languageByExtension[ext]||'text';
+      activeImportedName=f.name;document.querySelector('[data-tab="other"]').click();
+    }
+    status('Imported '+f.name+'.');
   } catch(err){status('Could not open that file: '+err.message);}
   e.target.value='';
 });
+
+$('addTerminalBtn').addEventListener('click',()=>{
+  const code=$('terminalCode').value.trim();
+  if(!code){status('Type JavaScript first.');return;}
+  $('jsCode').value+=($('jsCode').value.trim()?'\n\n':'')+code;
+  document.querySelector('[data-tab="js"]').click();
+  status('Added terminal code to JavaScript.');
+});
+$('clearTerminalBtn').addEventListener('click',()=>{$('terminalCode').value='';status('Terminal cleared.');});
+
+$('exportFileBtn').addEventListener('click',()=>{
+  const extensions={python:'py',typescript:'ts',json:'json',markdown:'md',xml:'xml',sql:'sql',java:'java',cpp:'cpp',csharp:'cs',php:'php',ruby:'rb',go:'go',rust:'rs',shell:'sh',text:'txt'};
+  const lang=$('languageSelect').value;
+  download('zobear-code.'+(extensions[lang]||'txt'),$('otherCode').value,'text/plain');
+});
+
+async function toggleFullscreen(){
+  const wrap=$('previewWrap');
+  try {
+    if(document.fullscreenElement) await document.exitFullscreen();
+    else if(wrap.requestFullscreen) await wrap.requestFullscreen();
+    else wrap.classList.toggle('preview-fullscreen');
+  } catch(err){wrap.classList.toggle('preview-fullscreen');}
+}
+$('fullscreenBtn').addEventListener('click',toggleFullscreen);
+window.addEventListener('message',e=>{
+  if(e.source===$('preview').contentWindow && e.data==='zobear-request-fullscreen') toggleFullscreen();
+});
+
 $('recordBtn').addEventListener('click', async ()=>{
   if(!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder){
     status('This browser does not support screen recording. Try a recent version of Chrome.'); return;
@@ -140,21 +242,25 @@ $('recordBtn').addEventListener('click', async ()=>{
       setTimeout(()=>URL.revokeObjectURL(url),3000);
       captureStream?.getTracks().forEach(t=>t.stop()); captureStream=null;
       status('Recording saved as zobear-recording.webm.');
+      $('recordBtn').disabled=false;$('stopBtn').disabled=true;
     };
     captureStream.getVideoTracks()[0].addEventListener('ended',()=>{if(recorder?.state==='recording')recorder.stop();});
-    recorder.start(); $('recordBtn').disabled=true; $('stopBtn').disabled=false; status('Recording. Switch to your preview and perform the animation.');
+    recorder.start(); $('recordBtn').disabled=true; $('stopBtn').disabled=false;
+    status('Recording. Switch to your preview and perform the animation.');
   } catch(err){status('Recording was cancelled or unavailable: '+err.message);}
 });
-$('stopBtn').addEventListener('click',()=>{
-  if(recorder?.state==='recording')recorder.stop();
-  $('recordBtn').disabled=false; $('stopBtn').disabled=true;
-});
+$('stopBtn').addEventListener('click',()=>{if(recorder?.state==='recording')recorder.stop();});
+
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').hidden=false;});
 $('installBtn').addEventListener('click',async()=>{
   if(!deferredInstall)return; deferredInstall.prompt(); await deferredInstall.userChoice;
   deferredInstall=null; $('installBtn').hidden=true;
 });
-if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
 run();
 </script>
-</body></html>
+</body>
+</html>
