@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="A mobile-friendly HTML, CSS and JavaScript preview studio with WebM recording.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Zobear Code Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--line:#26364c;--ink:#edf4ff;--muted:#9aabc2;--accent:#7dd3fc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#101827ed;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:17px;margin:0}.sub{font-size:11px;color:var(--muted)}
+main{padding:12px;max-width:1100px;margin:auto}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button,.filelabel{border:1px solid var(--line);background:#1a2a40;color:var(--ink);padding:10px 13px;border-radius:10px;font-weight:650;font-size:13px}
+button.primary{background:#075985;border-color:#0284c7}button.record{background:#7f1d1d;border-color:#b91c1c}button:disabled{opacity:.45}
+.tabs{display:flex;gap:6px;margin:10px 0}.tab{flex:1}.tab.active{border-color:var(--accent);background:#12314a}
+textarea{width:100%;min-height:230px;resize:vertical;background:#080e18;color:#d9e8ff;border:1px solid var(--line);border-radius:12px;padding:13px;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;outline:none}
+textarea:focus{border-color:var(--accent)}.section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.section h2{font-size:14px;margin:0 0 9px}.hint{font-size:12px;color:var(--muted);line-height:1.5}
+.preview-wrap{height:55vh;min-height:280px;background:white;border-radius:12px;overflow:hidden}
+iframe{width:100%;height:100%;border:0;background:white}
+.status{font-size:12px;color:var(--muted);padding:8px 2px;min-height:28px}
+input[type=file]{display:none}.footer{color:var(--muted);font-size:11px;text-align:center;padding:12px}
+@media(min-width:760px){.editors{display:grid;grid-template-columns:1fr 1fr;gap:12px}.editor{min-width:0}textarea{min-height:310px}.preview-wrap{height:65vh}}
+</style>
+</head>
+<body>
+<header><div><h1>✦ Zobear Code Studio</h1><div class="sub">HTML · CSS · JavaScript · Preview · WebM</div></div><button id="installBtn" hidden>Install app</button></header>
+<main>
+<div class="toolbar">
+<button class="primary" id="runBtn">▶ Run preview</button>
+<button id="downloadBtn">↓ Export HTML</button>
+<button id="saveBtn">Save project</button>
+<label class="filelabel" for="openFile">Open project</label><input id="openFile" type="file" accept=".html,.htm,.json,text/html,application/json">
+<button class="record" id="recordBtn">● Record screen</button>
+<button id="stopBtn" disabled>■ Stop</button>
+</div>
+<div class="section">
+<h2>Code editors</h2>
+<div class="tabs">
+<button class="tab active" data-tab="html">HTML</button>
+<button class="tab" data-tab="css">CSS</button>
+<button class="tab" data-tab="js">JavaScript</button>
+</div>
+<div class="editor" id="htmlEditor"><textarea id="htmlCode" spellcheck="false" autocapitalize="off" autocomplete="off"><main class="scene">
+  <div class="planet"></div>
+  <h1>Hello, universe!</h1>
+  <p>Edit the HTML, CSS and JavaScript, then tap Run.</p>
+</main></textarea></div>
+<div class="editor" id="cssEditor" hidden><textarea id="cssCode" spellcheck="false" autocapitalize="off" autocomplete="off">* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 20%, #203b69, #070b18 70%);
+  color: white; font-family: system-ui; text-align: center; }
+.scene { padding: 24px; }
+h1 { font-size: clamp(28px, 8vw, 54px); }
+p { color: #b8c9e8; }
+.planet { width: 110px; height: 110px; border-radius: 50%; margin: 0 auto 20px;
+  background: linear-gradient(135deg, #7dd3fc, #4f46e5 60%, #111827);
+  box-shadow: 0 0 55px #38bdf8aa; animation: float 3s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-16px) rotate(12deg); } }</textarea></div>
+<div class="editor" id="jsEditor" hidden><textarea id="jsCode" spellcheck="false" autocapitalize="off" autocomplete="off">const title = document.querySelector("h1");
+title.addEventListener("click", () => {
+  title.textContent = "Keep creating!";
+});</textarea></div>
+<div class="hint">Tip: You can paste a complete HTML document into the HTML editor. If it already contains CSS or JavaScript, leave the other editors empty.</div>
+</div>
+<div class="section">
+<h2>Live preview</h2>
+<div class="preview-wrap"><iframe id="preview" title="Code preview" sandbox="allow-scripts allow-forms allow-modals"></iframe></div>
+<div class="status" id="status">Ready. Tap Run preview to display your project.</div>
+</div>
+<div class="section">
+<h2>Make a video</h2>
+<div class="hint">Record screen asks your browser for permission to capture the visible preview. Choose this tab or screen if offered, then tap Stop to save a WebM recording. Screen recording support depends on your browser and Android version.</div>
+</div>
+<div class="footer">Your code stays on this device unless you choose to export or share it.</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let deferredInstall = null, recorder = null, chunks = [], captureStream = null;
+const status = msg => $('status').textContent = msg;
+document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === btn));
+  ['html','css','js'].forEach(k => $(k+'Editor').hidden = k !== btn.dataset.tab);
+}));
+function buildDocument(){
+  const raw = $('htmlCode').value;
+  const css = $('cssCode').value, js = $('jsCode').value;
+  if (/<html[\s>]/i.test(raw)) {
+    let doc = raw;
+    if (css.trim()) {
+      if (/<\/head>/i.test(doc)) doc = doc.replace(/<\/head>/i, `<style>${css}</style></head>`);
+      else doc = `<style>${css}</style>` + doc;
+    }
+    if (js.trim()) {
+      if (/<\/body>/i.test(doc)) doc = doc.replace(/<\/body>/i, `<script>${js}<\/script></body>`);
+      else doc += `<script>${js}<\/script>`;
+    }
+    return doc;
+  }
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body>${raw}<script>${js}<\/script></body></html>`;
+}
+function run(){ $('preview').srcdoc = buildDocument(); status('Preview updated.'); }
+$('runBtn').addEventListener('click', run);
+function download(name, data, type){
+  const blob = new Blob([data], {type}), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href=url; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+$('downloadBtn').addEventListener('click', ()=>download('zobear-project.html',buildDocument(),'text/html'));
+$('saveBtn').addEventListener('click', ()=>{
+  const data = {html:$('htmlCode').value,css:$('cssCode').value,js:$('jsCode').value};
+  download('zobear-project.json',JSON.stringify(data,null,2),'application/json');
+});
+$('openFile').addEventListener('change', async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const t=await f.text();
+  try {
+    if(f.name.toLowerCase().endsWith('.json')){
+      const d=JSON.parse(t); $('htmlCode').value=d.html||''; $('cssCode').value=d.css||''; $('jsCode').value=d.js||'';
+    } else { $('htmlCode').value=t; $('cssCode').value=''; $('jsCode').value=''; }
+    run(); status('Project opened.');
+  } catch(err){status('Could not open that file: '+err.message);}
+  e.target.value='';
+});
+$('recordBtn').addEventListener('click', async ()=>{
+  if(!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder){
+    status('This browser does not support screen recording. Try a recent version of Chrome.'); return;
+  }
+  try {
+    captureStream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false});
+    chunks=[];
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+    recorder = new MediaRecorder(captureStream,{mimeType:mime});
+    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+    recorder.onstop=()=>{
+      const blob=new Blob(chunks,{type:'video/webm'}), url=URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url; a.download='zobear-recording.webm'; a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),3000);
+      captureStream?.getTracks().forEach(t=>t.stop()); captureStream=null;
+      status('Recording saved as zobear-recording.webm.');
+    };
+    captureStream.getVideoTracks()[0].addEventListener('ended',()=>{if(recorder?.state==='recording')recorder.stop();});
+    recorder.start(); $('recordBtn').disabled=true; $('stopBtn').disabled=false; status('Recording. Switch to your preview and perform the animation.');
+  } catch(err){status('Recording was cancelled or unavailable: '+err.message);}
+});
+$('stopBtn').addEventListener('click',()=>{
+  if(recorder?.state==='recording')recorder.stop();
+  $('recordBtn').disabled=false; $('stopBtn').disabled=true;
+});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').hidden=false;});
+$('installBtn').addEventListener('click',async()=>{
+  if(!deferredInstall)return; deferredInstall.prompt(); await deferredInstall.userChoice;
+  deferredInstall=null; $('installBtn').hidden=true;
+});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+run();
+</script>
+</body></html>
